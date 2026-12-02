@@ -148,6 +148,24 @@
 }
 
 /* ---------- Ask agent ---------- */
+/* The agent bar opened from the + menu: centered just above the bottom toolbar, growing upward. */
+.editor-chat {
+  position: absolute;
+  right: 0;
+  /* toolbar offset + toolbar height + a gap */
+  bottom: calc(var(--space-4) + 48px + var(--space-2));
+  left: 0;
+  z-index: 21;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.editor-chat .format-bar.agent {
+  pointer-events: auto;
+  animation: row-in var(--duration-fast) var(--ease-out);
+}
+
 .format-bar.agent {
   flex-direction: column;
   align-items: stretch;

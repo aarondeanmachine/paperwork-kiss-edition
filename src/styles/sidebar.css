@@ -3,14 +3,14 @@
 /* ---------- Narrow list ---------- */
 .sidebar-backdrop {
   position: absolute;
-  inset: 52px 0 0;
+  inset: var(--topbar-height) 0 0;
   z-index: 29;
 }
 
 /* Sits under the top bar, so the button that opened it stays in reach. */
 .sidebar {
   position: absolute;
-  top: 52px;
+  top: var(--topbar-height);
   bottom: 0;
   left: 0;
   z-index: 30;
@@ -205,7 +205,7 @@
 
 @keyframes organizer-in {
   from {
-    clip-path: inset(52px calc(100% - 136px) 0 0 round 0 var(--radius-lg) 0 0);
+    clip-path: inset(var(--topbar-height) calc(100% - 136px) 0 0 round 0 var(--radius-lg) 0 0);
   }
   to {
     clip-path: inset(0);

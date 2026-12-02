@@ -8,6 +8,7 @@ import {
   Redo2,
   Shapes,
   Signature,
+  Sparkle,
   Table,
   TextCursorInput,
   Type,
@@ -29,6 +30,7 @@ export function BottomToolbar() {
   const canUndo = useStore((state) => state.canUndo)
   const canRedo = useStore((state) => state.canRedo)
   const setDialog = useStore((state) => state.setDialog)
+  const setAgentBar = useStore((state) => state.setAgentBar)
   const [insertOpen, setInsertOpen] = useState(false)
 
   const close = () => setInsertOpen(false)
@@ -94,6 +96,8 @@ export function BottomToolbar() {
           <MenuItem icon={Pencil} label="Drawing" onSelect={close} />
           <MenuItem icon={Table} label="Table" onSelect={close} />
           <MenuItem icon={Image} label="Photo" onSelect={pick(() => void insertPhoto())} />
+          {/* Opens the agent chat bar just above this toolbar. */}
+          <MenuItem icon={Sparkle} label="Ask agent" onSelect={pick(() => setAgentBar(true))} />
         </Popover>
       </div>
     </div>

@@ -1,18 +1,13 @@
-import { DownloadOptionsDialog } from './DownloadOptionsDialog'
+import { DownloadOptionsDialog, type DownloadOption } from './DownloadOptionsDialog'
 
-const FORMATS = [
-  { extension: '.pdf', detail: 'PDF document' },
-  { extension: '.docx', detail: 'Word document' },
-  { extension: '.rtf', detail: 'Rich Text Format' },
-  { extension: '.md', detail: 'Markdown' },
+const FORMATS: DownloadOption[] = [
+  { label: '.pdf', detail: 'PDF document' },
+  { label: '.docx', detail: 'Word document' },
+  { label: '.rtf', detail: 'Rich Text Format' },
+  { label: '.md', detail: 'Markdown' },
 ]
 
 /** Opened from Share: a download button per file format. */
-export function FormatsDialog({ fileName, onClose }: { fileName: string; onClose: () => void }) {
-  const options = FORMATS.map(({ extension, detail }) => ({
-    label: extension,
-    detail,
-    toast: `Downloading ${fileName}${extension}`,
-  }))
-  return <DownloadOptionsDialog title="Download as" options={options} onClose={onClose} />
+export function FormatsDialog({ onClose }: { onClose: () => void }) {
+  return <DownloadOptionsDialog title="Download as" options={FORMATS} onClose={onClose} />
 }

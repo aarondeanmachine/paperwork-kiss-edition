@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
+import { AgentChat } from '../editor/AgentChat'
 import { BottomToolbar } from '../editor/BottomToolbar'
 import { Canvas } from '../editor/Canvas'
 import { CompressDialog } from '../editor/CompressDialog'
 import { FormatBar } from '../editor/FormatBar'
 import { FormatsDialog } from '../editor/FormatsDialog'
 import { Organizer } from '../editor/Organizer'
+import { SequenceDialog } from '../editor/SequenceDialog'
 import { PersonDialog, SignatureDialog } from '../editor/SignatureDialog'
 import { Sidebar } from '../editor/Sidebar'
 import { TopBar } from '../editor/TopBar'
+import { recipientsOf } from '../lib/signers'
 import { useActiveFile, useStore } from '../store'
 
 export function EditorScreen() {
@@ -16,12 +19,15 @@ export function EditorScreen() {
   const dialog = useStore((state) => state.dialog)
   const sidebar = useStore((state) => state.sidebar)
   const setDialog = useStore((state) => state.setDialog)
+  const sequenceFirstId = useStore((state) => state.sequenceFirstId)
+  const agentBarOpen = useStore((state) => state.agentBarOpen)
+  const setAgentBar = useStore((state) => state.setAgentBar)
 
   useEffect(() => {
     // Pressing anywhere outside the canvas and the two toolbars commits and deselects.
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Element
-      if (target.closest('.canvas, .toolbar, .format-anchor')) return
+      if (target.closest('.canvas, .toolbar, .format-anchor, .editor-chat')) return
       const state = useStore.getState()
       if (state.selectedId) state.deselect()
     }
@@ -74,13 +80,22 @@ export function EditorScreen() {
       <Canvas file={file} />
       {/* Keyed by box, so open rows and the agent chat reset when another box is edited. */}
       {editingObject?.type === 'text' && <FormatBar key={editingObject.id} object={editingObject} />}
+      {/* Opened from the + menu: the same agent chat as the text toolbar's, resting above the tools. */}
+      {agentBarOpen && (
+        <div className="editor-chat">
+          <AgentChat onClose={() => setAgentBar(false)} />
+        </div>
+      )}
       <BottomToolbar />
       {sidebar === 'list' && <Sidebar file={file} />}
       {sidebar === 'organize' && <Organizer file={file} />}
       {dialog === 'signature' && <SignatureDialog onClose={() => setDialog(null)} />}
       {dialog === 'person' && <PersonDialog onClose={() => setDialog(null)} />}
       {dialog === 'compress' && <CompressDialog onClose={() => setDialog(null)} />}
-      {dialog === 'formats' && <FormatsDialog fileName={file.name} onClose={() => setDialog(null)} />}
+      {dialog === 'formats' && <FormatsDialog onClose={() => setDialog(null)} />}
+      {dialog === 'sequence' && (
+        <SequenceDialog recipients={recipientsOf(file)} firstId={sequenceFirstId} onClose={() => setDialog(null)} />
+      )}
     </div>
   )
 }

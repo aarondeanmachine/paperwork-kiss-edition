@@ -5,8 +5,6 @@ import { useStore } from '../store'
 export interface DownloadOption {
   label: string
   detail: string
-  /** What the toast says once this option is chosen. */
-  toast: string
 }
 
 interface DownloadOptionsDialogProps {
@@ -15,15 +13,12 @@ interface DownloadOptionsDialogProps {
   onClose: () => void
 }
 
-/** A popup of download buttons, one per option. Shared by the Share menu's download choices. */
+/**
+ * A popup of download buttons, one per option. Shared by the Share menu's download choices.
+ * Whichever is picked, the download "finishes" on the savings screen.
+ */
 export function DownloadOptionsDialog({ title, options, onClose }: DownloadOptionsDialogProps) {
-  const showToast = useStore((state) => state.showToast)
-
-  const download = (option: DownloadOption) => {
-    // Nothing is really downloaded in the mockup.
-    onClose()
-    showToast(option.toast)
-  }
+  const finishDownload = useStore((state) => state.finishDownload)
 
   return (
     <Dialog title={title} onClose={onClose}>
@@ -34,7 +29,7 @@ export function DownloadOptionsDialog({ title, options, onClose }: DownloadOptio
             type="button"
             className="option"
             aria-label={`Download: ${option.label}`}
-            onClick={() => download(option)}
+            onClick={finishDownload}
           >
             <span className="option-icon">
               <Download size={16} strokeWidth={1.5} aria-hidden />

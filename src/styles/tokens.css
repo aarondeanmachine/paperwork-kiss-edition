@@ -28,6 +28,7 @@
   --color-accent: #4a9bf5; /* selection outline and handles */
   --color-accent-soft: #e8f2fe;
   --color-danger: #d5443a;
+  --color-success: #2f9e62; /* the check on the "you just saved" screen */
   --color-field: #f7f7f5; /* fill of a form field on the page */
   /* Boxes waiting on another person. Each person gets one of three tints. */
   --color-signer-1: #b47a1e;
@@ -57,11 +58,13 @@
   /* Type */
   --font-ui: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-brand: 'Helvetica Neue', Helvetica, Arial, sans-serif; /* Start screen wordmark only */
+  --text-3xs: 9px; /* initials inside a small square */
   --text-2xs: 10px;
   --text-xs: 11px;
   --text-sm: 12px;
   --text-md: 13px;
   --text-lg: 15px;
+  --text-hero: 30px; /* the headline on the "you just saved" screen */
   --text-brand: 36px;
   --weight-regular: 400;
   --weight-medium: 500;
@@ -96,6 +99,7 @@
   /* Sizing */
   --frame-width: 390px;
   --frame-height: 844px;
+  --topbar-height: 58px; /* the editor's top bar; the page sidebar starts below it */
   --control-sm: 28px;
   --control-md: 32px;
   --control-lg: 36px;

@@ -16,6 +16,9 @@ export interface Snapshot {
   objects: DocObject[]
 }
 
+/** What the success screen is celebrating. */
+export type Success = { kind: 'download' } | { kind: 'sent'; names: string[]; ordered: boolean }
+
 interface AppState {
   screen: Screen
   files: DocFile[]
@@ -24,9 +27,15 @@ interface AppState {
   tool: Tool
   toast: string | null
   /** The popup that is open over the editor, if any. */
-  dialog: 'signature' | 'person' | 'compress' | 'formats' | null
+  dialog: 'signature' | 'person' | 'compress' | 'formats' | 'sequence' | null
+  /** For the signing-sequence popup: who goes first, if someone was picked. */
+  sequenceFirstId: string | null
+  /** The full-screen message shown after a download or after sending the file to someone. */
+  success: Success | null
   /** The page navigator: closed, the narrow list, or the full-screen organizer. */
   sidebar: 'closed' | 'list' | 'organize'
+  /** The agent chat bar above the editor's bottom toolbar (opened from the + menu). */
+  agentBarOpen: boolean
   selectedId: string | null
   /** Set while a text box is being typed in. Implies the Text tool. */
   editingId: string | null
@@ -67,6 +76,14 @@ interface AppState {
   setTool: (tool: Tool) => void
   showToast: (message: string) => void
   setDialog: (dialog: AppState['dialog']) => void
+  setAgentBar: (open: boolean) => void
+  /** Every download ends here. Nothing is really downloaded in the mockup. */
+  finishDownload: () => void
+  /** Sending ends here. `ordered` means the people sign one after another, in this order. */
+  finishSend: (names: string[], ordered: boolean) => void
+  closeSuccess: () => void
+  /** Opens the signing-sequence popup: this person first, or everyone in the order they were added. */
+  openSequence: (firstId: string | null) => void
 
   select: (id: string) => void
   /** Commits any edit in progress and clears the selection. */
@@ -185,7 +202,10 @@ export const useStore = create<AppState>((set, get) => {
     tool: 'select',
     toast: null,
     dialog: null,
+    sequenceFirstId: null,
+    success: null,
     sidebar: 'closed',
+    agentBarOpen: false,
     selectedId: null,
     editingId: null,
     canUndo: false,
@@ -273,6 +293,7 @@ export const useStore = create<AppState>((set, get) => {
         tool: 'select',
         dialog: null,
         sidebar: 'closed',
+        agentBarOpen: false,
         selectedId: null,
         editingId: null,
         canUndo: false,
@@ -282,7 +303,7 @@ export const useStore = create<AppState>((set, get) => {
 
     goHome: () => {
       get().deselect()
-      set({ screen: 'home', sidebar: 'closed', dialog: null })
+      set({ screen: 'home', sidebar: 'closed', dialog: null, agentBarOpen: false })
     },
 
     setSidebar: (sidebar) => {
@@ -380,6 +401,30 @@ export const useStore = create<AppState>((set, get) => {
     },
 
     setDialog: (dialog) => set({ dialog }),
+
+    setAgentBar: (open) => {
+      // The chat takes the keyboard, so any text being typed on the page is committed first.
+      if (open) get().deselect()
+      set({ agentBarOpen: open })
+    },
+
+    finishDownload: () => {
+      window.clearTimeout(toastTimer)
+      set({ dialog: null, toast: null, success: { kind: 'download' } })
+    },
+
+    finishSend: (names, ordered) => {
+      if (names.length === 0) return
+      window.clearTimeout(toastTimer)
+      set({ dialog: null, toast: null, success: { kind: 'sent', names, ordered } })
+    },
+
+    closeSuccess: () => set({ success: null }),
+
+    openSequence: (firstId) => {
+      get().deselect()
+      set({ dialog: 'sequence', sequenceFirstId: firstId })
+    },
 
     select: (id) => {
       if (get().editingId && get().editingId !== id) get().commitEditing()

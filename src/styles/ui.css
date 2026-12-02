@@ -210,3 +210,229 @@
     transform: translateY(6px);
   }
 }
+
+/* ---------- "You just saved" screen, shown after a download ---------- */
+.savings {
+  position: absolute;
+  inset: 0;
+  z-index: 48; /* over popups and menus; the toast still shows above it */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-surface);
+  text-align: center;
+  animation: screen-in var(--duration-base) var(--ease-out);
+}
+
+.savings-close {
+  position: absolute;
+  top: 10px;
+  right: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.savings-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* A green box with a white check in it */
+.savings-check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-success);
+  color: var(--color-inverse-text);
+  animation: savings-pop 320ms var(--ease-out);
+}
+
+@keyframes savings-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.savings-hero {
+  max-width: 300px;
+  font-size: var(--text-hero);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.savings-sub {
+  max-width: 290px;
+  margin-top: var(--space-3);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+.savings-share {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.savings-share-text {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.savings-share-btn {
+  height: 40px;
+  min-width: 140px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-md);
+}
+
+/* ---------- Sharing with the people on a document ---------- */
+/* A small square with a person's initials, in their color */
+.initials {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+  background: var(--signer);
+  color: var(--color-inverse-text);
+  font-size: var(--text-3xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+/* "+2": the people who did not fit */
+.initials[data-more] {
+  background: var(--color-text-muted);
+  letter-spacing: 0;
+}
+
+/* On the Share button they sit on its top-right corner, like an unread mark. */
+.share-btn {
+  position: relative;
+}
+
+.share-badges {
+  position: absolute;
+  /* Straddles the button's top edge, clear of its label and of the frame's rounded corner. */
+  top: -7px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.share-badges .initials {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  font-size: calc(var(--text-3xs) - 2px);
+  /* A rim in the page color keeps them distinct from the button and from each other. */
+  box-shadow: 0 0 0 1px var(--color-canvas);
+  animation: check-in var(--duration-base) var(--ease-out);
+}
+
+/* Everyone's squares at the end of one menu row */
+.menu-squares {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+
+/* A menu row whose label takes whatever room is left, so it can never widen the menu. */
+.menu-item-fit .menu-item-label {
+  width: 0;
+}
+
+/* A second-level choice under the rows above it: no icon, set in from the edge. */
+.menu-item[data-sub] {
+  height: var(--control-md);
+  padding-left: 36px;
+  color: var(--color-text-muted);
+}
+
+/* Signing sequence: rows are placed by their slot and glide when the order changes. */
+.sequence {
+  position: relative;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.sequence-row {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-fast);
+}
+
+.sequence-row[data-dragging] {
+  z-index: 1;
+  box-shadow: var(--shadow-ring), var(--shadow-md);
+  cursor: grabbing;
+  transition: box-shadow var(--duration-fast);
+}
+
+.sequence-number {
+  flex: none;
+  width: 14px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.sequence-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.sequence-name,
+.sequence-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sequence-name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.sequence-email {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sequence-grip {
+  flex: none;
+  color: var(--color-text-faint);
+}

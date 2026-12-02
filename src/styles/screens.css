@@ -49,8 +49,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 52px;
-  padding: 0 var(--space-3);
+  height: var(--topbar-height);
+  /* Room above the buttons, so the initials on Share are not pressed into the corner. */
+  padding: 6px var(--space-3) 0;
   position: relative;
   z-index: 20;
 }

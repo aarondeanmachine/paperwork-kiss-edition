@@ -90,7 +90,10 @@ export function FormatBar({ object }: { object: TextObject }) {
     const frame = editor.getBoundingClientRect()
     const boxRect = box.getBoundingClientRect()
     const top = canvas.getBoundingClientRect().top - frame.top
-    const bottom = dock.getBoundingClientRect().top - frame.top - EDGE
+    // The formatting toolbar stays clear of the bottom toolbar, and of the agent bar when that is open above it.
+    const agentBar = editor.querySelector('.editor-chat')
+    const floor = Math.min(dock.getBoundingClientRect().top, agentBar?.getBoundingClientRect().top ?? Infinity)
+    const bottom = floor - frame.top - EDGE
     const boxTop = boxRect.top - frame.top
     const boxBottom = boxRect.bottom - frame.top
 

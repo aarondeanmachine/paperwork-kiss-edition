@@ -126,17 +126,17 @@
 }
 
 /* Boxes that belong to another person are dashed and tinted with that person's color. */
-:is(.field, .sig-request)[data-tone] {
+:is(.field, .sig-request, .initials)[data-tone] {
   --signer: var(--color-signer-1);
   --signer-soft: var(--color-signer-1-soft);
 }
 
-:is(.field, .sig-request)[data-tone='2'] {
+:is(.field, .sig-request, .initials)[data-tone='2'] {
   --signer: var(--color-signer-2);
   --signer-soft: var(--color-signer-2-soft);
 }
 
-:is(.field, .sig-request)[data-tone='3'] {
+:is(.field, .sig-request, .initials)[data-tone='3'] {
   --signer: var(--color-signer-3);
   --signer-soft: var(--color-signer-3-soft);
 }

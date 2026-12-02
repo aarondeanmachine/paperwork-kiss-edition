@@ -437,6 +437,7 @@ function FileCard({ file, isDragging, onThumbDown, wasDrag, onDelete, onNewFolde
   const copyFile = useStore((state) => state.copyFile)
   const moveFile = useStore((state) => state.moveFile)
   const showToast = useStore((state) => state.showToast)
+  const finishDownload = useStore((state) => state.finishDownload)
   /** The open menu's anchor, and whether it shows the file's options or the folders to move it to. */
   const [menu, setMenu] = useState<{ anchor: HTMLElement; view: 'options' | 'folders' } | null>(null)
   const pageCount = file.pages.length
@@ -487,7 +488,7 @@ function FileCard({ file, isDragging, onThumbDown, wasDrag, onDelete, onNewFolde
 
       {menu?.view === 'options' && (
         <FloatingMenu anchor={menu.anchor} onClose={() => setMenu(null)} label={`Options for ${file.name}`}>
-          <MenuItem icon={Download} label="Download" onSelect={pick(() => showToast('Downloading PDF'))} />
+          <MenuItem icon={Download} label="Download" onSelect={pick(finishDownload)} />
           {/* Stays open and swaps to the list of folders. */}
           <MenuItem icon={FolderInput} label="Move to folder" onSelect={() => setMenu({ ...menu, view: 'folders' })} />
           <MenuItem icon={Copy} label="Make a copy" onSelect={pick(() => copyFile(file.id))} />

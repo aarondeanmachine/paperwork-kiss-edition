@@ -146,6 +146,34 @@
   color: var(--color-text-muted);
 }
 
+/* Two small icons sharing one icon's box: one in the bottom-left, one over its top-right corner. */
+.duo-icon {
+  flex: none;
+  position: relative;
+  display: inline-block;
+}
+
+.duo-icon svg {
+  position: absolute;
+}
+
+.duo-icon-back {
+  bottom: 0;
+  left: 0;
+}
+
+/* Filled with the surface behind it, so the icon underneath does not show through. */
+.duo-icon-front {
+  top: 0;
+  right: 0;
+  fill: var(--color-surface);
+}
+
+.menu-item:hover .duo-icon-front,
+.menu-item:focus-visible .duo-icon-front {
+  fill: var(--color-subtle);
+}
+
 .menu-item-label {
   flex: 1;
   min-width: 0;
@@ -365,7 +393,62 @@
   color: var(--color-text-muted);
 }
 
-/* Signing sequence: rows are placed by their slot and glide when the order changes. */
+/* A labelled on/off switch, the whole row tappable */
+/* It sits in a box of its own, only as wide as the switch and its label. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-bottom: var(--space-3);
+  padding: 10px var(--space-3) 10px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  transition:
+    background var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.switch-row:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-subtle);
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  transition: background var(--duration-base);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.switch-row[aria-checked='true'] .switch {
+  background: var(--color-inverse);
+}
+
+.switch-row[aria-checked='true'] .switch::after {
+  transform: translateX(14px);
+}
+
+/* Sending sequence: rows are placed by their slot and glide when the order changes. */
 .sequence {
   position: relative;
   margin: 0 0 var(--space-3);
@@ -435,4 +518,13 @@
 .sequence-grip {
   flex: none;
   color: var(--color-text-faint);
+}
+
+/* Not sending in order: no numbers, nothing to drag. */
+.sequence:not([data-ordered]) .sequence-row {
+  cursor: default;
+}
+
+.sequence:not([data-ordered]) :is(.sequence-number, .sequence-grip) {
+  visibility: hidden;
 }

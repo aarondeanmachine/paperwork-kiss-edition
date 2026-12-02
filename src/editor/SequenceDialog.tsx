@@ -24,7 +24,10 @@ interface SequenceDialogProps {
   onClose: () => void
 }
 
-/** The order people sign in. Drag a row to move it, then send. */
+/**
+ * Who the file is sent to, and in what order. With "Send in order" on, rows can be
+ * dragged and each person gets the file after the one before; off, everyone gets it at once.
+ */
 export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogProps) {
   const finishSend = useStore((state) => state.finishSend)
   const [order, setOrder] = useState(() => {
@@ -32,6 +35,8 @@ export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogP
     return firstId && ids.includes(firstId) ? [firstId, ...ids.filter((id) => id !== firstId)] : ids
   })
   const [dragging, setDragging] = useState<{ id: string; offset: number } | null>(null)
+  // "Share first with…" means an order is wanted; "Share with recipients" starts with everyone at once.
+  const [inOrder, setInOrder] = useState(firstId !== null)
   const drag = useRef<DragGesture | null>(null)
 
   // People removed from the document while this is open simply drop out.
@@ -46,7 +51,8 @@ export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogP
   useEffect(() => () => drag.current?.cleanup(), [])
 
   const onRowDown = (event: ReactPointerEvent<HTMLLIElement>, id: string) => {
-    if (event.button !== 0 || drag.current) return
+    // Without an order there is nothing to rearrange.
+    if (!inOrder || event.button !== 0 || drag.current) return
     const pointerId = event.pointerId
     const count = ordered.length
 
@@ -87,9 +93,19 @@ export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogP
   }
 
   return (
-    <Dialog title="Signing sequence" onClose={onClose}>
+    <Dialog title="Sending sequence" onClose={onClose}>
+      <button
+        type="button"
+        className="switch-row"
+        role="switch"
+        aria-checked={inOrder}
+        onClick={() => setInOrder((on) => !on)}
+      >
+        <span className="switch" aria-hidden />
+        <span>Send in order</span>
+      </button>
       {/* Rows keep their place in the markup and are positioned by their slot, so they glide when reordered. */}
-      <ol className="sequence" style={{ height: ordered.length * ROW }}>
+      <ol className="sequence" data-ordered={inOrder || undefined} style={{ height: ordered.length * ROW }}>
         {recipients.map((signer) => {
           const index = order.indexOf(signer.id)
           if (index < 0) return null
@@ -114,7 +130,11 @@ export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogP
           )
         })}
       </ol>
-      <p className="dialog-note">Drag to reorder. Each person gets the file once the one before has signed.</p>
+      <p className="dialog-note">
+        {inOrder
+          ? 'Drag to reorder. Each person gets the file once the one before has signed.'
+          : 'Everyone gets the file at the same time.'}
+      </p>
       <div className="dialog-actions">
         <button type="button" className="btn-secondary" onClick={onClose}>
           Cancel
@@ -122,7 +142,7 @@ export function SequenceDialog({ recipients, firstId, onClose }: SequenceDialogP
         <button
           type="button"
           className="btn-primary"
-          onClick={() => finishSend(ordered.map((signer) => firstName(signer.name)), true)}
+          onClick={() => finishSend(ordered.map((signer) => firstName(signer.name)), inOrder)}
         >
           Send
         </button>

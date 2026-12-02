@@ -535,6 +535,70 @@
   height: 40px;
 }
 
+/* "Generate from prompt": the same dark box, larger, with a title and room to describe a document */
+.format-bar.agent.generate-box {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 10px 14px;
+  animation: row-in var(--duration-base) var(--ease-out);
+}
+
+.generate-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.generate-head > svg {
+  flex: none;
+  color: var(--color-inverse-text-muted);
+}
+
+.generate-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+/* The x sits in the corner, not pushed in by the box's padding. */
+.generate-head .format-btn {
+  margin: -4px -6px -4px 0;
+}
+
+.generate-input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-inverse-text);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  resize: none;
+}
+
+.generate-input::placeholder {
+  color: var(--color-inverse-text-muted);
+}
+
+.generate-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.generate-foot .agent-send {
+  width: 28px;
+  height: 28px;
+  transition: opacity var(--duration-fast);
+}
+
+.generate-foot .agent-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 /* Search bar: appears once there is more than one file, or a folder. It does not filter. */
 .home-search {
   flex: none;

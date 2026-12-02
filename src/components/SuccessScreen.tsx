@@ -41,11 +41,18 @@ export function SuccessScreen({ success }: { success: Success }) {
   } else {
     // Nothing is really sent in the mockup.
     const [first, ...rest] = success.names
-    hero = `Sent to ${first}!`
-    sub =
-      success.ordered && rest.length > 0
-        ? `Next: ${rest.join(', then ')}, ${rest.length > 1 ? 'each once the one before has signed' : `once ${first} has signed`}`
-        : 'They’ll get an email with a link to sign'
+    if (success.ordered || rest.length === 0) {
+      // In order, only the first person has it so far.
+      hero = `Sent to ${first}!`
+      sub =
+        rest.length > 0
+          ? `Next: ${rest.join(', then ')}, ${rest.length > 1 ? 'each once the one before has signed' : `once ${first} has signed`}`
+          : 'They’ll get an email with a link to sign'
+    } else {
+      // All at once. A long list of names would not fit the headline.
+      hero = rest.length === 1 ? `Sent to ${first} and ${rest[0]}!` : `Sent to ${success.names.length} people!`
+      sub = 'They’ll each get an email with a link to sign'
+    }
     footer = (
       <button type="button" className="btn-primary savings-share-btn" onClick={close}>
         Done

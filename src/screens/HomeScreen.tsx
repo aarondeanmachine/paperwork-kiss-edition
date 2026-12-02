@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   ArrowRight,
+  ArrowUp,
   Bell,
   Brain,
   BrainOff,
@@ -13,7 +14,6 @@ import {
   FileText,
   Folder as FolderIcon,
   FolderInput,
-  FolderOpen,
   FolderOutput,
   FolderPlus,
   KeyRound,
@@ -25,7 +25,9 @@ import {
   Sparkle,
   Trash2,
   Users,
+  X,
 } from 'lucide-react'
+import { DeviceIcon } from '../components/DeviceIcon'
 import { Dialog } from '../components/Dialog'
 import { FloatingMenu } from '../components/FloatingMenu'
 import { PageView } from '../components/PageView'
@@ -276,14 +278,21 @@ export function HomeScreen() {
         <Settings size={18} strokeWidth={1.5} aria-hidden />
       </button>
 
-      {/* The same agent chat as the editor's, resting at the foot of Home. Its x clears the conversation. */}
+      {/*
+        The same agent chat as the editor's, resting at the foot of Home. Its x clears the conversation.
+        "Generate from prompt" swaps it for a larger box that asks what document to write.
+      */}
       <div className="home-chat">
-        <AgentChat
-          key={chatSession}
-          autoFocus={false}
-          closeWhenEmpty={false}
-          onClose={() => setChatSession((session) => session + 1)}
-        />
+        {generating ? (
+          <GenerateBox onGenerate={(prompt) => void generateFile(prompt)} onClose={() => setGenerating(false)} />
+        ) : (
+          <AgentChat
+            key={chatSession}
+            autoFocus={false}
+            closeWhenEmpty={false}
+            onClose={() => setChatSession((session) => session + 1)}
+          />
+        )}
       </div>
 
       {settingsAnchor && (
@@ -357,7 +366,7 @@ export function HomeScreen() {
 
       {addAnchor && (
         <FloatingMenu anchor={addAnchor} onClose={() => setAddAnchor(null)} label="Add a file">
-          <MenuItem icon={FolderOpen} label="Add from files" onSelect={addFile} />
+          <MenuItem icon={DeviceIcon} label="Add from device" onSelect={addFile} />
           <MenuItem
             icon={Sparkle}
             label="Generate from prompt"
@@ -386,10 +395,6 @@ export function HomeScreen() {
       )}
 
       {newFolder && <NewFolderDialog onCreate={createFolder} onClose={() => setNewFolder(null)} />}
-
-      {generating && (
-        <GenerateDialog onGenerate={(prompt) => void generateFile(prompt)} onClose={() => setGenerating(false)} />
-      )}
 
       {deleting && (
         <Dialog title="Delete this file?" onClose={() => setDeleting(null)}>
@@ -632,10 +637,14 @@ function FolderCard({ folder, isDropTarget, onOpen }: FolderCardProps) {
   )
 }
 
-/** Asks what to write. The mockup then opens a new document holding a canned reply. */
-function GenerateDialog({ onGenerate, onClose }: { onGenerate: (prompt: string) => void; onClose: () => void }) {
+/**
+ * A larger version of Home's dark chat box, asking what document to write.
+ * The mockup then opens a new document holding a canned reply.
+ */
+function GenerateBox({ onGenerate, onClose }: { onGenerate: (prompt: string) => void; onClose: () => void }) {
   const [prompt, setPrompt] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const ready = prompt.trim() !== ''
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true })
@@ -643,38 +652,39 @@ function GenerateDialog({ onGenerate, onClose }: { onGenerate: (prompt: string) 
 
   const generate = (event: FormEvent) => {
     event.preventDefault()
-    // Opening the new document leaves Home, which also closes this popup.
-    if (prompt.trim()) onGenerate(prompt)
+    // Opening the new document leaves Home, which also closes this box.
+    if (ready) onGenerate(prompt)
   }
 
   return (
-    <Dialog title="Generate from prompt" onClose={onClose}>
-      <form className="dialog-form" onSubmit={generate}>
-        <label className="form-row">
-          <span className="form-label">What should the document say?</span>
-          <textarea
-            ref={inputRef}
-            className="input textarea"
-            rows={3}
-            value={prompt}
-            placeholder="e.g. A one-page consulting agreement"
-            onChange={(event) => setPrompt(event.target.value)}
-            onKeyDown={(event) => {
-              // Enter sends, like the agent chat. Shift+Enter starts a new line.
-              if (event.key === 'Enter' && !event.shiftKey) generate(event)
-            }}
-          />
-        </label>
-        <div className="dialog-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={!prompt.trim()}>
-            Generate
-          </button>
-        </div>
-      </form>
-    </Dialog>
+    <form className="format-bar agent generate-box" aria-label="Generate from prompt" onSubmit={generate}>
+      <div className="generate-head">
+        <Sparkle size={16} strokeWidth={1.5} aria-hidden />
+        <h2 className="generate-title">What document do you need?</h2>
+        <button type="button" className="format-btn" aria-label="Close" onClick={onClose}>
+          <X size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      </div>
+      <textarea
+        ref={inputRef}
+        className="generate-input"
+        rows={4}
+        value={prompt}
+        placeholder="e.g. A one-page consulting agreement"
+        aria-label="Describe the document"
+        onChange={(event) => setPrompt(event.target.value)}
+        onKeyDown={(event) => {
+          // Enter sends, like the agent chat. Shift+Enter starts a new line.
+          if (event.key === 'Enter' && !event.shiftKey) generate(event)
+          if (event.key === 'Escape') onClose()
+        }}
+      />
+      <div className="generate-foot">
+        <button type="submit" className="agent-send" aria-label="Generate" disabled={!ready}>
+          <ArrowUp size={14} strokeWidth={2} aria-hidden />
+        </button>
+      </div>
+    </form>
   )
 }
 

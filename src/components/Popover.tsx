@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Check, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
 
 export type Placement = 'bottom' | 'bottom-start' | 'bottom-end' | 'top' | 'top-end'
 
@@ -56,8 +56,11 @@ export function MenuLabel({ children }: { children: ReactNode }) {
   return <div className="menu-label">{children}</div>
 }
 
+/** Anything drawn like an icon from the set: one of them, or a small composite of them. */
+type MenuIcon = ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>
+
 interface MenuItemProps {
-  icon: LucideIcon
+  icon: MenuIcon
   label: string
   tone?: 'default' | 'danger'
   /** Shown but not available, e.g. "Move up" on the first page. */

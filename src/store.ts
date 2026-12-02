@@ -28,7 +28,7 @@ interface AppState {
   toast: string | null
   /** The popup that is open over the editor, if any. */
   dialog: 'signature' | 'person' | 'compress' | 'formats' | 'sequence' | null
-  /** For the signing-sequence popup: who goes first, if someone was picked. */
+  /** For the sending-sequence popup: who goes first, if someone was picked. */
   sequenceFirstId: string | null
   /** The full-screen message shown after a download or after sending the file to someone. */
   success: Success | null
@@ -51,6 +51,8 @@ interface AppState {
   /** A new file "generated" from a prompt, opened in the editor. The mockup writes a canned reply. */
   generateFile: (prompt: string) => Promise<void>
   copyFile: (id: string) => void
+  /** Gives a file a new name. A blank name is ignored. */
+  renameFile: (id: string, name: string) => void
   addFolder: (name: string) => string
   /** Removes a folder. Its files go back to Home. */
   deleteFolder: (id: string) => void
@@ -82,7 +84,7 @@ interface AppState {
   /** Sending ends here. `ordered` means the people sign one after another, in this order. */
   finishSend: (names: string[], ordered: boolean) => void
   closeSuccess: () => void
-  /** Opens the signing-sequence popup: this person first, or everyone in the order they were added. */
+  /** Opens the sending-sequence popup: this person first, or everyone in the order they were added. */
   openSequence: (firstId: string | null) => void
 
   select: (id: string) => void
@@ -244,6 +246,14 @@ export const useStore = create<AppState>((set, get) => {
       const file: DocFile = { id: uid('file'), name: uniqueName('Generated document', get().files), pages, objects }
       set((state) => ({ files: [...state.files, file] }))
       get().openFile(file.id)
+    },
+
+    renameFile: (id, name) => {
+      const trimmed = name.trim()
+      if (!trimmed) return
+      set((state) => ({
+        files: state.files.map((file) => (file.id === id && file.name !== trimmed ? { ...file, name: trimmed } : file)),
+      }))
     },
 
     copyFile: (id) => {

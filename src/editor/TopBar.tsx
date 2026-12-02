@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react'
-import { Download, FileDown, House, Link2, Mail, PanelLeft, Send, Shrink } from 'lucide-react'
+import { Download, FileDown, House, Lock, Mail, PanelLeft, Send, Shrink } from 'lucide-react'
 import { InitialsBadge } from '../components/InitialsBadge'
 import { MenuDivider, MenuItem, Popover } from '../components/Popover'
 import { firstName, recipientsOf } from '../lib/signers'
 import { useActiveFile, useStore } from '../store'
+import { DocumentTitle } from './DocumentTitle'
 import type { Signer } from '../types'
 
 /** How many initials squares fit on the Share button before the rest collapse into "+N". */
 const MAX_BADGES = 3
-/** The widest of the menu's fixed rows. */
-const WIDEST_LABEL = 'Download as other formats'
+/** The menu's fixed rows. The widest of them sets the menu's width. */
+const LABELS = {
+  link: 'Share secure link',
+  email: 'Share via email',
+  pdf: 'Download as PDF',
+  formats: 'Download other format',
+  compress: 'Compress file',
+}
 const ALL_LABEL = 'Share with recipients'
 /** An initials square in the menu, the space between two of them, and the gap after a label. */
 const BADGE = 18
@@ -35,8 +42,10 @@ function labelWidth(text: string): number {
  */
 function menuName(signer: Signer, squares: number): string {
   const allRow = squares > 0 ? labelWidth(ALL_LABEL) + LABEL_GAP + squares * BADGE + (squares - 1) * BADGE_GAP : 0
-  const room = Math.max(labelWidth(WIDEST_LABEL), allRow) - LABEL_GAP - BADGE
-  return labelWidth(`Share with ${signer.name}`) <= room ? signer.name : firstName(signer.name)
+  const widest = Math.max(...Object.values(LABELS).map(labelWidth))
+  const room = Math.max(widest, allRow) - LABEL_GAP - BADGE
+  const label = squares > 0 ? `Share first with ${signer.name}` : `Share with ${signer.name}`
+  return labelWidth(label) <= room ? signer.name : firstName(signer.name)
 }
 
 export function TopBar({ title }: { title: string }) {
@@ -94,7 +103,8 @@ export function TopBar({ title }: { title: string }) {
         </button>
       </div>
 
-      <div className="topbar-title">{title}</div>
+      {/* Tap the name to rename the document. */}
+      {file ? <DocumentTitle fileId={file.id} name={title} /> : <div className="topbar-center" />}
 
       <Popover
         className="share-menu"
@@ -122,7 +132,7 @@ export function TopBar({ title }: { title: string }) {
       >
         {shareOpen && recipients.length > 0 && (
           <>
-            {/* Several people: one row for everyone (it sets the signing order), with all their squares. */}
+            {/* Several people: one row for everyone (it opens the sending sequence), with all their squares. */}
             {several && (
               <button
                 type="button"
@@ -136,30 +146,44 @@ export function TopBar({ title }: { title: string }) {
                 <span className="menu-squares">{squares}</span>
               </button>
             )}
-            {/* Then each person on their own. With one person this is the only row, so it is not set in. */}
-            {recipients.map((signer) => (
+            {/* Then a row per person: the same popup, with that person at the front. */}
+            {several &&
+              recipients.map((signer) => (
+                <button
+                  key={signer.id}
+                  type="button"
+                  className="menu-item menu-item-fit"
+                  role="menuitem"
+                  data-sub
+                  data-share={signer.id}
+                  onClick={pick(() => openSequence(signer.id))}
+                >
+                  <span className="menu-item-label">Share first with {menuName(signer, squareCount)}</span>
+                  <InitialsBadge signer={signer} />
+                </button>
+              ))}
+            {/* One person on the document: there is no order to set, so this sends straight away. */}
+            {!several && (
               <button
-                key={signer.id}
                 type="button"
                 className="menu-item menu-item-fit"
                 role="menuitem"
-                data-sub={several || undefined}
-                data-share={signer.id}
-                onClick={pick(() => finishSend([firstName(signer.name)], false))}
+                data-share={recipients[0].id}
+                onClick={pick(() => finishSend([firstName(recipients[0].name)], false))}
               >
-                {!several && <Send size={16} strokeWidth={1.5} aria-hidden />}
-                <span className="menu-item-label">Share with {menuName(signer, squareCount)}</span>
-                <InitialsBadge signer={signer} />
+                <Send size={16} strokeWidth={1.5} aria-hidden />
+                <span className="menu-item-label">Share with {menuName(recipients[0], 0)}</span>
+                <InitialsBadge signer={recipients[0]} />
               </button>
-            ))}
+            )}
             <MenuDivider />
           </>
         )}
-        <MenuItem icon={Link2} label="Share via link" onSelect={pick(() => showToast('Link copied'))} />
-        <MenuItem icon={Mail} label="Share via email" onSelect={pick(() => showToast('Email draft opened'))} />
-        <MenuItem icon={Download} label="Download as PDF" onSelect={pick(finishDownload)} />
-        <MenuItem icon={FileDown} label={WIDEST_LABEL} onSelect={pick(() => setDialog('formats'))} />
-        <MenuItem icon={Shrink} label="Compress file" onSelect={pick(() => setDialog('compress'))} />
+        <MenuItem icon={Lock} label={LABELS.link} onSelect={pick(() => showToast('Secure link copied'))} />
+        <MenuItem icon={Mail} label={LABELS.email} onSelect={pick(() => showToast('Email draft opened'))} />
+        <MenuItem icon={Download} label={LABELS.pdf} onSelect={pick(finishDownload)} />
+        <MenuItem icon={FileDown} label={LABELS.formats} onSelect={pick(() => setDialog('formats'))} />
+        <MenuItem icon={Shrink} label={LABELS.compress} onSelect={pick(() => setDialog('compress'))} />
       </Popover>
     </header>
   )

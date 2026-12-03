@@ -1,5 +1,6 @@
 import { useContext, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { clientToPage, toLocal } from '../lib/geometry'
+import { snapAlignableObject } from '../lib/alignment'
 import { PAGE_WIDTH } from '../lib/layout'
 import { useStore, type Snapshot } from '../store'
 import type { DocObject } from '../types'
@@ -89,7 +90,7 @@ export function ObjectFrame({
   children,
 }: ObjectFrameProps) {
   const selected = useStore((state) => state.selectedId === object.id)
-  const { scale, rotation } = useContext(PageContext)
+  const { scale, rotation, pageHeight, alignableObjects, setGuides } = useContext(PageContext)
   const boxRef = useRef<HTMLDivElement>(null)
   const move = useRef<MoveGesture | null>(null)
   const resizing = useRef<ResizeGesture | null>(null)
@@ -111,6 +112,19 @@ export function ObjectFrame({
     const page = box?.closest<HTMLElement>('.page')
     if (rotation % 180 === 0) x = clamp(x, 0, PAGE_WIDTH - object.width)
     else if (box && page) y = clamp(y, 0, page.offsetHeight - box.offsetHeight)
+    if (object.type === 'text' || object.type === 'line' || object.type === 'field') {
+      const snapped = snapAlignableObject(object, x, y, alignableObjects, pageHeight, scale, {
+        minX: rotation % 180 === 0 ? 0 : -Infinity,
+        maxX: rotation % 180 === 0 ? PAGE_WIDTH - object.width : Infinity,
+        minY: rotation % 180 !== 0 ? 0 : -Infinity,
+        maxY: rotation % 180 !== 0 ? pageHeight - object.height : Infinity,
+      })
+      x = snapped.x
+      y = snapped.y
+      setGuides(snapped.guides)
+    } else {
+      setGuides(null)
+    }
     useStore.getState().updateObject(object.id, { x, y })
   }
 
@@ -208,6 +222,7 @@ export function ObjectFrame({
     move.current = null
     cancelAnimationFrame(gesture.frame)
     if (gesture.dragging) {
+      setGuides(null)
       drop(gesture)
       return
     }

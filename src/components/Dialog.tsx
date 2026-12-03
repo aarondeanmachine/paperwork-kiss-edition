@@ -6,11 +6,12 @@ interface DialogProps {
   onClose: () => void
   /** Shows a back arrow for the second step of a flow. */
   onBack?: () => void
+  className?: string
   children: ReactNode
 }
 
 /** A small popup card over a dimmed screen. Closes on the x, the dimmed area, or Escape. */
-export function Dialog({ title, onClose, onBack, children }: DialogProps) {
+export function Dialog({ title, onClose, onBack, className, children }: DialogProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -21,12 +22,12 @@ export function Dialog({ title, onClose, onBack, children }: DialogProps) {
 
   return (
     <div
-      className="scrim"
+      className={`scrim ${className ? `${className}-scrim` : ''}`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`dialog ${className ?? ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="dialog-head">
           {onBack && (
             <button type="button" className="icon-btn" aria-label="Back" onClick={onBack}>

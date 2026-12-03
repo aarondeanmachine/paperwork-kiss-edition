@@ -1,5 +1,5 @@
 export type Screen = 'start' | 'editor' | 'home'
-export type Tool = 'select' | 'text'
+export type Tool = 'select' | 'text' | 'redact'
 
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl'
 export type TextFont = 'formal' | 'handwritten' | 'typewriter'
@@ -52,9 +52,36 @@ export interface FieldObject extends BaseObject {
   type: 'field'
   label: string
   value: string
+  showPlaceholder?: boolean
+  control?: 'choice'
+  choiceOptions?: FieldChoiceOption[]
+  signatureSrc?: string
   signer?: Signer
   /** Shows the signer's name inside the box, for fields whose label does not say whose they are. */
   showSigner?: boolean
+}
+
+export interface FieldChoiceOption {
+  label: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface PdfTextSpan {
+  text: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface PdfFormRegion {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 /**
@@ -65,7 +92,12 @@ export interface LineObject extends BaseObject {
   type: 'line'
 }
 
-export type DocObject = TextObject | ImageObject | SignatureRequestObject | FieldObject | LineObject
+/** A black mask drawn over a marked page area. */
+export interface RedactionObject extends BaseObject {
+  type: 'redaction'
+}
+
+export type DocObject = TextObject | ImageObject | SignatureRequestObject | FieldObject | LineObject | RedactionObject
 
 type OmitId<T> = T extends unknown ? Omit<T, 'id'> : never
 export type NewObject = OmitId<DocObject>
@@ -76,6 +108,20 @@ export interface Page {
   height: number
   /** Quarter turns clockwise, in degrees. */
   rotation: 0 | 90 | 180 | 270
+  /** A rasterized local PDF/image page, kept behind editable objects. */
+  background?: string
+  /** Original page height for its background if the editable page later grows. */
+  backgroundHeight?: number
+  /** Text and drawn form-cell geometry extracted from an imported PDF. */
+  pdfText?: PdfTextSpan[]
+  pdfFormRegions?: PdfFormRegion[]
+  /** Painted strokes and bars from an imported PDF: cell borders, underlines, header bands. */
+  pdfRules?: PdfFormRegion[]
+}
+
+export interface ImportedDocument {
+  name: string
+  pages: Array<Omit<Page, 'id'>>
 }
 
 export interface DocFile {

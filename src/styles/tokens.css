@@ -29,6 +29,14 @@
   --color-accent-soft: #e8f2fe;
   --color-danger: #d5443a;
   --color-field: #f7f7f5; /* fill of a form field on the page */
+  /* A fillable box on a document: a light accent tint so it reads apart from the page's own
+     printed lines, quieter once filled in so the answer reads like ink. Translucent, so the
+     page shows through. */
+  --color-doc-field: rgba(74, 155, 245, 0.1);
+  --color-doc-field-border: rgba(74, 155, 245, 0.55);
+  --color-doc-field-label: #5b86b8;
+  --color-doc-field-filled: rgba(74, 155, 245, 0.04);
+  --color-doc-field-filled-border: rgba(74, 155, 245, 0.25);
   /* Boxes waiting on another person. Each person gets one of three tints. */
   --color-signer-1: #b47a1e;
   --color-signer-1-soft: #fdf5df;

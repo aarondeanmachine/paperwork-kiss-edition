@@ -1,6 +1,6 @@
 import { useStore } from '../store'
 import type { Signer } from '../types'
-import { PHOTO_SRC, SIGNATURE_SRC } from './assets'
+import { PHOTO_SRC } from './assets'
 import { uid } from './id'
 import { FIELD_HEIGHT, SIGNATURE_BOX_HEIGHT } from './layout'
 import { clientToPage } from './geometry'
@@ -45,8 +45,22 @@ async function insertImage(type: 'signature' | 'photo', src: string, width: numb
   if (spot) useStore.getState().addObject({ type, src, ...spot, width, height })
 }
 
-/** Draw, upload and photograph all place the example signature. */
-export const insertMySignature = () => insertImage('signature', SIGNATURE_SRC, 130)
+/** Places a chosen signature in the middle of the visible page. */
+export const insertSignature = (src: string) => insertImage('signature', src, 130)
+
+export function attachSignatureToField(fieldId: string, src: string): boolean {
+  const state = useStore.getState()
+  const field = state.snapshot().objects.find((object) => object.id === fieldId)
+  if (!field || field.type !== 'field') {
+    state.showToast('Could not find the signature field')
+    return false
+  }
+
+  const before = state.snapshot()
+  state.updateObject(fieldId, { signatureSrc: src })
+  state.record(before)
+  return true
+}
 
 export const insertPhoto = () => insertImage('photo', PHOTO_SRC, 180)
 
@@ -63,7 +77,16 @@ export function createSigner(name: string, email: string): Signer {
 export function insertField(signer?: Signer): void {
   const spot = centerOfView(150, FIELD_HEIGHT)
   if (!spot) return
-  useStore.getState().addObject({ type: 'field', ...spot, width: 150, height: FIELD_HEIGHT, label: 'Form field', value: '', signer, showSigner: Boolean(signer) })
+  useStore.getState().addObject({
+    type: 'field',
+    ...spot,
+    width: 150,
+    height: FIELD_HEIGHT,
+    label: 'Form field',
+    value: '',
+    signer,
+    showSigner: Boolean(signer),
+  })
 }
 
 export function insertSignatureRequest(signer: Signer): void {

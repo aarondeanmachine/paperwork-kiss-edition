@@ -2,13 +2,37 @@ import { useState } from 'react'
 import { FileText, FolderOpen, Plus } from 'lucide-react'
 import { MenuItem, Popover } from '../components/Popover'
 import { useStore } from '../store'
+import { useLocalFileImport } from './useLocalFileImport'
 
 export function StartScreen() {
   const openSample = useStore((state) => state.openSample)
   const [menuOpen, setMenuOpen] = useState(false)
+  const localFileImport = useLocalFileImport()
+
+  const openFilePicker = () => {
+    setMenuOpen(false)
+    localFileImport.openFilePicker()
+  }
 
   return (
-    <div className="screen start">
+    <div
+      className="screen start"
+      onDragEnter={localFileImport.onDragEnter}
+      onDragOver={localFileImport.onDragOver}
+      onDragLeave={localFileImport.onDragLeave}
+      onDrop={localFileImport.onDrop}
+    >
+      <input
+        ref={localFileImport.inputRef}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+        multiple
+        hidden
+        onChange={localFileImport.onInputChange}
+        aria-label="Choose files to add"
+      />
+      {localFileImport.dropActive && <div className="home-file-drop-overlay">Drop PDFs or images to add them</div>}
+      {localFileImport.importing && <div className="home-import-status" role="status">Importing files…</div>}
       <h1 className="start-wordmark">paperwork.com</h1>
       <p className="start-tagline">let’s get to work</p>
 
@@ -33,8 +57,7 @@ export function StartScreen() {
           </button>
         }
       >
-        {/* No real upload in the mockup: both options open the sample file. */}
-        <MenuItem icon={FolderOpen} label="Add from files" onSelect={openSample} />
+        <MenuItem icon={FolderOpen} label="Add from files" onSelect={openFilePicker} />
         <MenuItem icon={FileText} label="Open sample file" onSelect={openSample} />
       </Popover>
     </div>

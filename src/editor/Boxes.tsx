@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
-import { Calendar, Mail, Plus, Type, User, UserPlus, type LucideIcon } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Calendar, Ellipsis, Mail, Plus, Type, User, UserPlus, type LucideIcon } from 'lucide-react'
+import { Dialog } from '../components/Dialog'
 import {
   FieldContent,
-  FieldShell,
   ImageContent,
   LineContent,
   SignatureRequestContent,
 } from '../components/ObjectContent'
 import { MenuDivider, MenuItem, MenuLabel, Popover, type Placement } from '../components/Popover'
+import { createSigner } from '../lib/insert'
 import { FIELD_GAP, FIELD_HEIGHT } from '../lib/layout'
 import { useStore } from '../store'
 import type { FieldObject, ImageObject, LineObject, SignatureRequestObject, Signer } from '../types'
 import { ObjectFrame } from './ObjectFrame'
-
-/** Two taps this close together (ms) count as a double tap. */
-const DOUBLE_TAP = 450
 
 const select = (id: string) => useStore.getState().select(id)
 
@@ -153,68 +151,210 @@ function SignerAttachment({ object }: { object: SignerBox }) {
 
 /* ---------- Form field ---------- */
 
-/** Placed like any object. A double tap turns it into an input; the typed value stays in the box. */
-export function FieldBox({ object }: { object: FieldObject }) {
-  const [typing, setTyping] = useState(false)
-  const lastTap = useRef(0)
-  const inputRef = useRef<HTMLInputElement>(null)
+function FieldActions({
+  open,
+  placement,
+  onClose,
+  onToggle,
+  onFill,
+  onAssign,
+}: {
+  open: boolean
+  placement: Placement
+  onClose: () => void
+  onToggle: () => void
+  onFill: () => void
+  onAssign: () => void
+}) {
+  return (
+    <Popover
+      className="field-actions"
+      open={open}
+      onClose={onClose}
+      label="Field actions"
+      placement={placement}
+      trigger={
+        <button
+          type="button"
+          className="attach-btn"
+          aria-label="Field actions"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <Ellipsis size={15} strokeWidth={1.75} aria-hidden />
+        </button>
+      }
+    >
+      <MenuItem
+        icon={Type}
+        label="Fill this field"
+        onSelect={() => {
+          onClose()
+          onFill()
+        }}
+      />
+      <MenuItem
+        icon={UserPlus}
+        label="Assign to someone else"
+        onSelect={() => {
+          onClose()
+          onAssign()
+        }}
+      />
+    </Popover>
+  )
+}
 
-  useEffect(() => {
-    if (!typing) return
-    inputRef.current?.focus({ preventScroll: true })
-    inputRef.current?.select()
-  }, [typing])
+function FieldAssignmentDialog({ object, onClose }: { object: FieldObject; onClose: () => void }) {
+  const [step, setStep] = useState<'choose' | 'new'>('choose')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [signers] = useState(() => {
+    const known = new Map<string, Signer>()
+    for (const item of useStore.getState().snapshot().objects) {
+      if ((item.type === 'field' || item.type === 'signatureRequest') && item.signer) {
+        known.set(item.signer.id, item.signer)
+      }
+    }
+    return Array.from(known.values())
+  })
 
-  const commit = (value: string) => {
-    setTyping(false)
-    if (value === object.value) return
+  const assign = (signer: Signer) => {
     const state = useStore.getState()
     const before = state.snapshot()
-    state.updateObject(object.id, { value })
+    state.updateObject(object.id, {
+      signer,
+      showSigner: object.showSigner || /^(form field|text)$/i.test(object.label),
+    })
     state.record(before)
+    onClose()
+  }
+
+  const addPerson = (event: FormEvent) => {
+    event.preventDefault()
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) return
+    assign(createSigner(name.trim(), email.trim()))
+  }
+
+  if (step === 'new') {
+    const valid = name.trim() !== '' && /^\S+@\S+\.\S+$/.test(email.trim())
+    return (
+      <Dialog title="Add someone" onClose={onClose} onBack={() => setStep('choose')}>
+        <form className="dialog-form" onSubmit={addPerson}>
+          <label className="form-row">
+            <span className="form-label">Name</span>
+            <input
+              className="input"
+              value={name}
+              placeholder="Jane Doe"
+              autoComplete="off"
+              autoFocus
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+          <label className="form-row">
+            <span className="form-label">Email</span>
+            <input
+              className="input"
+              type="email"
+              inputMode="email"
+              value={email}
+              placeholder="jane@example.com"
+              autoComplete="off"
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <div className="dialog-actions">
+            <button type="submit" className="btn-primary" disabled={!valid}>
+              Assign
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    )
   }
 
   return (
-    <ObjectFrame
-      object={object}
-      resize="free"
-      minWidth={48}
-      minHeight={18}
-      className="obj-field"
-      locked={typing}
-      onTap={(event) => {
-        const isDouble = event.timeStamp - lastTap.current < DOUBLE_TAP
-        lastTap.current = event.timeStamp
-        select(object.id)
-        if (isDouble) setTyping(true)
-      }}
-      attachment={object.signer && <SignerAttachment object={{ ...object, signer: object.signer }} />}
-    >
-      {typing ? (
-        <FieldShell object={object}>
-          <input
-            ref={inputRef}
-            className="field-input"
-            defaultValue={object.value}
-            placeholder={object.label}
-            aria-label={object.label}
-            autoComplete="off"
-            onBlur={(event) => commit(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur()
-              if (event.key === 'Escape') {
-                // Escape abandons the typing but keeps the field selected.
-                event.stopPropagation()
-                event.currentTarget.value = object.value
-                event.currentTarget.blur()
-              }
-            }}
-          />
-        </FieldShell>
-      ) : (
+    <Dialog title="Assign field" onClose={onClose}>
+      <div className="option-list">
+        {signers.map((signer) => (
+          <button key={signer.id} type="button" className="option" onClick={() => assign(signer)}>
+            <span className="option-icon">
+              <User size={16} strokeWidth={1.5} aria-hidden />
+            </span>
+            <span className="option-text">
+              <span className="option-title">{signer.name}</span>
+              <span className="option-sub">{signer.email}</span>
+            </span>
+          </button>
+        ))}
+        <button type="button" className="option" onClick={() => setStep('new')}>
+          <span className="option-icon">
+            <UserPlus size={16} strokeWidth={1.5} aria-hidden />
+          </span>
+          <span className="option-text">
+            <span className="option-title">Add someone new</span>
+          </span>
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+/** Placed like any object. Tapping offers a choice to fill it or assign it to a signer. */
+export function FieldBox({ object }: { object: FieldObject }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [assignOpen, setAssignOpen] = useState(false)
+  const [placement, setPlacement] = useState<Placement>('bottom-end')
+
+  const startFilling = () => {
+    setMenuOpen(false)
+    const state = useStore.getState()
+    state.setFieldFillId(object.id)
+    state.setDialog('field-fill')
+  }
+
+  return (
+    <>
+      <ObjectFrame
+        object={object}
+        resize="free"
+        minWidth={16}
+        minHeight={6}
+        className="obj-field"
+        onTap={(event) => {
+          select(object.id)
+          const state = useStore.getState()
+          if (state.dialog === 'field-fill') {
+            setMenuOpen(false)
+            state.setFieldFillId(object.id)
+            return
+          }
+          const frame = event.currentTarget.closest('.frame')?.getBoundingClientRect()
+          const box = event.currentTarget.getBoundingClientRect()
+          const onRightHalf = frame ? box.left + box.width / 2 > frame.left + frame.width / 2 : true
+          setPlacement(onRightHalf ? 'bottom-end' : 'bottom-start')
+          setMenuOpen(true)
+        }}
+        attachment={
+          <>
+            <FieldActions
+              open={menuOpen}
+              placement={placement}
+              onClose={() => setMenuOpen(false)}
+              onToggle={() => setMenuOpen((open) => !open)}
+              onFill={startFilling}
+              onAssign={() => setAssignOpen(true)}
+            />
+            {object.signer && <SignerAttachment object={{ ...object, signer: object.signer }} />}
+          </>
+        }
+      >
         <FieldContent object={object} />
-      )}
-    </ObjectFrame>
+      </ObjectFrame>
+      {assignOpen && <FieldAssignmentDialog object={object} onClose={() => setAssignOpen(false)} />}
+    </>
   )
 }
 

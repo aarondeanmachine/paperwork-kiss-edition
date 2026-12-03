@@ -4,3 +4,4 @@ dist
 
 # Design references used while building the mockup; not part of the app.
 Exhibit *.png
+.vercel

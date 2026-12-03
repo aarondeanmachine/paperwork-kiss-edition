@@ -3,7 +3,7 @@ import { buildSample } from './data/sample'
 import { isEmptyHtml } from './lib/caret'
 import { uid } from './lib/id'
 import { PAGE_HEIGHT, PAGE_MARGIN, PAGE_WIDTH, layoutBlocks } from './lib/layout'
-import type { DocFile, DocObject, Folder, NewObject, Page, Screen, TextObject, Tool } from './types'
+import type { DocFile, DocObject, Folder, ImportedDocument, NewObject, Page, Screen, TextObject, Tool } from './types'
 
 const SAMPLE_NAME = 'culture_manifesto'
 const HISTORY_LIMIT = 100
@@ -24,7 +24,11 @@ interface AppState {
   tool: Tool
   toast: string | null
   /** The popup that is open over the editor, if any. */
-  dialog: 'signature' | 'person' | 'compress' | 'formats' | null
+  dialog: 'signature' | 'person' | 'compress' | 'formats' | 'field-detector' | 'field-fill' | 'send' | null
+  fieldFillId: string | null
+  /** Fields passed over with "Skip" while filling in; brought up again at the end. */
+  skippedFieldIds: string[]
+  signatureTargetFieldId: string | null
   /** The page navigator: closed, the narrow list, or the full-screen organizer. */
   sidebar: 'closed' | 'list' | 'organize'
   selectedId: string | null
@@ -35,8 +39,8 @@ interface AppState {
 
   /** Both Start options land here: the sample file opens in the editor. */
   openSample: () => Promise<void>
-  /** Home's +: another sample file joins the list without leaving Home. */
-  addSampleFile: () => Promise<void>
+  /** Adds locally imported documents to Home without opening them. */
+  addImportedFiles: (documents: ImportedDocument[], folderId?: string) => void
   /** A new file with one empty page, opened in the editor. */
   newBlankFile: () => void
   /** A new file "generated" from a prompt, opened in the editor. The mockup writes a canned reply. */
@@ -67,6 +71,10 @@ interface AppState {
   setTool: (tool: Tool) => void
   showToast: (message: string) => void
   setDialog: (dialog: AppState['dialog']) => void
+  setFieldFillId: (id: string | null) => void
+  skipField: (id: string) => void
+  clearSkippedFields: () => void
+  setSignatureTargetFieldId: (id: string | null) => void
 
   select: (id: string) => void
   /** Commits any edit in progress and clears the selection. */
@@ -77,12 +85,16 @@ interface AppState {
   createTextBox: (pageId: string, x: number, y: number) => string
   /** Places a new object on its page (kept inside the page) and adds an undo step. */
   addObject: (object: NewObject, options?: { select?: boolean; growPage?: boolean }) => string
+  /** Adds related objects together as one undoable edit. */
+  addObjects: (objects: NewObject[]) => string[]
   /** Typing: stores the new text and height, and moves the boxes below by the difference. */
   typeInto: (id: string, html: string, height: number) => void
   /** Changes an object without touching history (used during drags). */
   updateObject: (id: string, patch: Partial<DocObject>) => void
   /** Drops an object on a page, kept inside the page bounds. */
   placeObject: (id: string, pageId: string, x: number, y: number) => void
+  /** Adds a mask over a marked area as one undoable edit. */
+  applyRedaction: (pageId: string, x: number, y: number, width: number, height: number) => void
   deleteSelected: () => void
 
   snapshot: () => Snapshot
@@ -136,7 +148,8 @@ function fitPageHeight(page: Page, objects: DocObject[]): number {
   const bottoms = objects.filter((object) => object.pageId === page.id).map((object) => object.y + object.height)
   const lowest = Math.max(0, ...bottoms)
   if (lowest > page.height) return lowest + PAGE_MARGIN
-  return Math.max(PAGE_HEIGHT, Math.min(page.height, lowest + PAGE_MARGIN))
+  const minimumHeight = page.backgroundHeight ?? PAGE_HEIGHT
+  return Math.max(minimumHeight, Math.min(page.height, lowest + PAGE_MARGIN))
 }
 
 async function createSampleFile(existing: DocFile[]): Promise<DocFile> {
@@ -185,6 +198,9 @@ export const useStore = create<AppState>((set, get) => {
     tool: 'select',
     toast: null,
     dialog: null,
+    fieldFillId: null,
+    skippedFieldIds: [],
+    signatureTargetFieldId: null,
     sidebar: 'closed',
     selectedId: null,
     editingId: null,
@@ -197,9 +213,21 @@ export const useStore = create<AppState>((set, get) => {
       get().openFile(file.id)
     },
 
-    addSampleFile: async () => {
-      const file = await createSampleFile(get().files)
-      set((state) => ({ files: [...state.files, file] }))
+    addImportedFiles: (documents, folderId) => {
+      if (documents.length === 0) return
+      set((state) => {
+        const files = [...state.files]
+        for (const document of documents) {
+          files.push({
+            id: uid('file'),
+            name: uniqueName(document.name, files),
+            pages: document.pages.map((page) => ({ ...page, id: uid('page') })),
+            objects: [],
+            folderId,
+          })
+        }
+        return { files, screen: 'home' }
+      })
     },
 
     newBlankFile: () => {
@@ -272,6 +300,9 @@ export const useStore = create<AppState>((set, get) => {
         screen: 'editor',
         tool: 'select',
         dialog: null,
+        fieldFillId: null,
+    skippedFieldIds: [],
+        signatureTargetFieldId: null,
         sidebar: 'closed',
         selectedId: null,
         editingId: null,
@@ -282,7 +313,14 @@ export const useStore = create<AppState>((set, get) => {
 
     goHome: () => {
       get().deselect()
-      set({ screen: 'home', sidebar: 'closed', dialog: null })
+      set({
+        screen: 'home',
+        sidebar: 'closed',
+        dialog: null,
+        fieldFillId: null,
+        skippedFieldIds: [],
+        signatureTargetFieldId: null,
+      })
     },
 
     setSidebar: (sidebar) => {
@@ -364,6 +402,12 @@ export const useStore = create<AppState>((set, get) => {
         set({ tool })
         return
       }
+      if (tool === 'redact') {
+        get().commitEditing()
+        set({ tool, selectedId: null })
+        get().showToast('Drag to redact; overlapping objects will be removed.')
+        return
+      }
       set({ tool })
       // In the Text tool a selected text box is always being edited; anything else is deselected.
       const { selectedId, editingId } = get()
@@ -379,7 +423,23 @@ export const useStore = create<AppState>((set, get) => {
       toastTimer = window.setTimeout(() => set({ toast: null }), 1800)
     },
 
-    setDialog: (dialog) => set({ dialog }),
+    setDialog: (dialog) =>
+      set((state) => ({
+        dialog,
+        fieldFillId:
+          dialog === 'field-fill' || (dialog === 'signature' && state.signatureTargetFieldId)
+            ? state.fieldFillId
+            : null,
+        signatureTargetFieldId:
+          dialog === 'signature' || dialog === 'field-fill' ? state.signatureTargetFieldId : null,
+      })),
+    setFieldFillId: (id) => set({ fieldFillId: id }),
+    skipField: (id) =>
+      set((state) => ({
+        skippedFieldIds: state.skippedFieldIds.includes(id) ? state.skippedFieldIds : [...state.skippedFieldIds, id],
+      })),
+    clearSkippedFields: () => set({ skippedFieldIds: [] }),
+    setSignatureTargetFieldId: (id) => set({ signatureTargetFieldId: id }),
 
     select: (id) => {
       if (get().editingId && get().editingId !== id) get().commitEditing()
@@ -474,6 +534,25 @@ export const useStore = create<AppState>((set, get) => {
       return id
     },
 
+    addObjects: (objects) => {
+      if (objects.length === 0) return []
+      get().commitEditing()
+      const before = get().snapshot()
+      const additions = objects.map((object) => {
+        const page = before.pages.find((item) => item.id === object.pageId)
+        const x = clamp(object.x, 0, PAGE_WIDTH - object.width)
+        const y = clamp(object.y, 0, (page?.height ?? PAGE_HEIGHT) - object.height)
+        return { ...object, id: uid('obj'), x, y } as DocObject
+      })
+      patchFile((file) => {
+        const nextObjects = [...file.objects, ...additions]
+        const pages = file.pages.map((page) => ({ ...page, height: fitPageHeight(page, nextObjects) }))
+        return { objects: nextObjects, pages }
+      })
+      get().record(before)
+      return additions.map((object) => object.id)
+    },
+
     typeInto: (id, html, height) => {
       patchFile((file) => {
         const target = file.objects.find((object) => object.id === id)
@@ -516,6 +595,44 @@ export const useStore = create<AppState>((set, get) => {
           ),
         }
       })
+    },
+
+    applyRedaction: (pageId, x, y, width, height) => {
+      get().commitEditing()
+      const before = get().snapshot()
+      const page = before.pages.find((item) => item.id === pageId)
+      if (!page || ![x, y, width, height].every(Number.isFinite)) {
+        get().showToast('Unable to redact this area.')
+        return
+      }
+
+      const left = clamp(Math.min(x, x + width), 0, PAGE_WIDTH)
+      const top = clamp(Math.min(y, y + height), 0, page.height)
+      const right = clamp(Math.max(x, x + width), 0, PAGE_WIDTH)
+      const bottom = clamp(Math.max(y, y + height), 0, page.height)
+      const areaWidth = right - left
+      const areaHeight = bottom - top
+      if (areaWidth < 4 || areaHeight < 4) return
+
+      const objects: DocObject[] = [
+        ...before.objects,
+        {
+          id: uid('obj'),
+          pageId,
+          type: 'redaction',
+          x: left,
+          y: top,
+          width: areaWidth,
+          height: areaHeight,
+        },
+      ]
+      patchFile((file) => ({
+        objects,
+        pages: file.pages.map((item) => ({ ...item, height: fitPageHeight(item, objects) })),
+      }))
+      set({ selectedId: null, editingId: null })
+      get().record(before)
+      get().showToast('Redacted area. Undo is available.')
     },
 
     deleteSelected: () => {

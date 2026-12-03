@@ -20,6 +20,15 @@ export function PageView({ file, page, width, fullHeight = true }: PageViewProps
   return (
     <div className="page-wrap" style={display.wrap}>
       <div className="page" data-static style={display.page}>
+        {page.background && (
+          <img
+            className="page-background"
+            src={page.background}
+            style={{ height: page.backgroundHeight ?? page.height }}
+            alt=""
+            draggable={false}
+          />
+        )}
         {objects.map((object) => (
           <ObjectView key={object.id} object={object} />
         ))}
@@ -29,6 +38,14 @@ export function PageView({ file, page, width, fullHeight = true }: PageViewProps
 }
 
 function ObjectView({ object }: { object: DocObject }) {
+  if (object.type === 'redaction') {
+    return (
+      <div
+        className="obj obj-redaction"
+        style={{ left: object.x, top: object.y, width: object.width, height: object.height }}
+      />
+    )
+  }
   if (object.type === 'text') {
     return (
       <div className="obj" style={{ left: object.x, top: object.y, width: object.width }}>

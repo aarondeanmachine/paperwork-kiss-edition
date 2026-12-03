@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   ArrowRight,
   Bell,
@@ -34,6 +40,7 @@ import { AgentChat } from '../editor/AgentChat'
 import { useStore } from '../store'
 import type { DocFile, Folder } from '../types'
 import { useFileDrag } from './useFileDrag'
+import { useLocalFileImport } from './useLocalFileImport'
 
 /** Width of one grid column in the 390px frame: (390 - 2*16 - 12) / 2. */
 const THUMB_WIDTH = 173
@@ -61,7 +68,6 @@ const USER_TRAITS = [
 export function HomeScreen() {
   const files = useStore((state) => state.files)
   const folders = useStore((state) => state.folders)
-  const addSampleFile = useStore((state) => state.addSampleFile)
   const newBlankFile = useStore((state) => state.newBlankFile)
   const generateFile = useStore((state) => state.generateFile)
   const deleteFile = useStore((state) => state.deleteFile)
@@ -93,13 +99,13 @@ export function HomeScreen() {
   const openFolder = inShared ? undefined : folders.find((folder) => folder.id === openFolderId)
   const atTop = !openFolder && !inShared
   const shown = inShared ? [] : files.filter((file) => (openFolder ? file.folderId === openFolder.id : !file.folderId))
+  const localFileImport = useLocalFileImport(openFolder?.id)
   // The search bar appears once there is something to search through.
   const showSearch = files.length > 1 || folders.length > 0
 
-  const addFile = () => {
-    // No real upload in the mockup: this adds another copy of the sample file.
+  const openFilePicker = () => {
     setAddAnchor(null)
-    void addSampleFile().then(() => showToast('File added'))
+    localFileImport.openFilePicker()
   }
 
   // Files can be dragged onto folders from the top level of Home.
@@ -127,7 +133,25 @@ export function HomeScreen() {
   }
 
   return (
-    <div className="screen home" ref={fileDrag.rootRef}>
+    <div
+      className="screen home"
+      ref={fileDrag.rootRef}
+      onDragEnter={localFileImport.onDragEnter}
+      onDragOver={localFileImport.onDragOver}
+      onDragLeave={localFileImport.onDragLeave}
+      onDrop={localFileImport.onDrop}
+    >
+      <input
+        ref={localFileImport.inputRef}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+        multiple
+        hidden
+        onChange={localFileImport.onInputChange}
+        aria-label="Choose files to add"
+      />
+      {localFileImport.dropActive && <div className="home-file-drop-overlay">Drop PDFs or images to add them</div>}
+      {localFileImport.importing && <div className="home-import-status" role="status">Importing files…</div>}
       <header className="home-bar">
         {!atTop && (
           <button
@@ -357,7 +381,7 @@ export function HomeScreen() {
 
       {addAnchor && (
         <FloatingMenu anchor={addAnchor} onClose={() => setAddAnchor(null)} label="Add a file">
-          <MenuItem icon={FolderOpen} label="Add from files" onSelect={addFile} />
+          <MenuItem icon={FolderOpen} label="Add from files" onSelect={openFilePicker} />
           <MenuItem
             icon={Sparkle}
             label="Generate from prompt"

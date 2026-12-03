@@ -51,21 +51,53 @@
   align-items: center;
   height: 100%;
   padding: 0 6px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-xs);
-  background: var(--color-field);
+  border: 1px solid var(--color-doc-field-filled-border);
+  border-radius: 2px;
+  background: var(--color-doc-field-filled);
   color: var(--doc-color-black);
   font-family: var(--doc-font-formal);
   font-size: var(--doc-size-md);
+  line-height: 1;
   overflow: hidden;
+}
+
+.field[data-control='choice'] {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.field-choice-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-doc-field-border);
+  border-radius: 1px;
+  background: var(--color-doc-field);
+  color: var(--color-accent);
+  font-size: 0.6em;
+  line-height: 1;
 }
 
 .field-text {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.field-signature {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 /*
@@ -94,8 +126,14 @@
   white-space: nowrap;
 }
 
+/* Still to fill: tinted and outlined, so a reader sees at a glance what is asked for. */
+.field[data-empty]:not([data-control='choice'], [data-tone]) {
+  border-color: var(--color-doc-field-border);
+  background: var(--color-doc-field);
+}
+
 .field[data-empty] .field-text {
-  color: var(--color-text-faint);
+  color: var(--color-doc-field-label);
 }
 
 .field-input {
@@ -122,7 +160,7 @@
 }
 
 .field-input::placeholder {
-  color: var(--color-text-faint);
+  color: var(--color-doc-field-label);
 }
 
 /* Boxes that belong to another person are dashed and tinted with that person's color. */
@@ -143,6 +181,16 @@
 
 .field[data-tone] {
   border: 1px dashed var(--signer);
+  background: var(--signer-soft);
+}
+
+.field[data-tone][data-control='choice'] {
+  border: 0;
+  background: transparent;
+}
+
+.field[data-tone][data-control='choice'] .field-choice-mark {
+  border-color: var(--signer);
   background: var(--signer-soft);
 }
 
@@ -187,6 +235,18 @@
   translate: 0 -50%;
 }
 
+.field-actions {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  z-index: 2;
+}
+
+.field-actions .menu {
+  min-width: 196px;
+  cursor: default;
+}
+
 .attach-btn {
   display: grid;
   place-items: center;
@@ -211,8 +271,55 @@
 }
 
 /* ---------- Insert menu ---------- */
-.insert-menu .menu {
+.insert-menu > .menu {
+  min-width: 164px;
+  padding: 6px;
+}
+
+.insert-menu > .menu > .menu-item,
+.insert-menu .insert-submenu-trigger,
+.insert-submenu-panel .menu-item {
+  flex-direction: row-reverse;
+  height: 44px;
+  padding: 0 12px;
+}
+
+.insert-menu > .menu > .menu-item .menu-item-label,
+.insert-menu .insert-submenu-trigger .menu-item-label {
+  text-align: right;
+}
+
+.insert-submenu {
+  position: relative;
+}
+
+.insert-submenu-trigger {
+  justify-content: flex-start;
+}
+
+.insert-submenu-trigger .insert-submenu-chevron {
+  color: var(--color-text-muted);
+}
+
+.insert-submenu-panel {
+  position: absolute;
+  top: -4px;
+  right: 100%;
+  z-index: 31;
+  min-width: 196px;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-ring), var(--shadow-lg);
+}
+
+.insert-menu .insert-submenu-panel {
   min-width: 176px;
+  padding: 6px;
+}
+
+.insert-submenu-panel .menu-item-label {
+  text-align: right;
 }
 
 /* ---------- Dialog ---------- */
@@ -237,6 +344,276 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
   animation: dialog-in var(--duration-base) var(--ease-out);
+}
+
+.field-detection-progress {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.field-detection-warning {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--color-danger);
+}
+
+.field-review-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.field-fill-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.field-review-panel {
+  position: absolute;
+  bottom: 76px;
+  left: 12px;
+  right: 12px;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  max-height: min(58dvh, 500px);
+  margin: 0 auto;
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.field-review-layer[data-reviewing] .field-review-panel {
+  bottom: var(--space-4);
+}
+
+.editor:has(.field-review-layer[data-reviewing]) .toolbar-dock {
+  display: none;
+}
+
+.editor:has(.field-fill-layer) .toolbar-dock {
+  display: none;
+}
+
+.field-review-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-review-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.field-review-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field-review-list {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 0;
+  margin-top: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.field-review-list {
+  max-height: min(36dvh, 320px);
+}
+
+.field-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 54px;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.field-review-row[data-active='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.field-review-focus {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  text-align: left;
+  font-size: var(--text-xs);
+}
+
+.field-review-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-review-index {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.field-review-type {
+  width: 100%;
+  height: var(--control-md);
+  padding: 0 8px;
+  font-size: var(--text-sm);
+}
+
+.field-review-toggle {
+  min-height: 36px;
+  padding: 0 5px;
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  text-align: center;
+}
+
+.field-review-next-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.field-review-toggle[aria-pressed='true'] {
+  color: var(--color-accent);
+}
+
+.field-fill-panel {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  max-height: calc(100dvh - 100px);
+  margin: 0 auto;
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.field-fill-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.field-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.field-choice-option {
+  display: flex;
+  flex: 1 1 100px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.field-choice-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.field-choice-option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.field-choice-option span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field-choice-option:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.field-fill-question {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.field-review-actions {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.field-review-preview {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px dashed var(--color-accent);
+  border-radius: 2px;
+  background: rgba(232, 242, 254, 0.82);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.field-review-preview[data-active='true'] {
+  opacity: 1;
+}
+
+.field-review-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @keyframes dialog-in {
@@ -344,6 +721,111 @@
 .method:hover {
   border-color: var(--color-border-strong);
   background: var(--color-subtle);
+}
+
+.signature-dialog {
+  width: min(100%, 440px);
+}
+
+.saved-signature-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: min(32dvh, 260px);
+  overflow-y: auto;
+}
+
+.saved-signature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.saved-signature-use {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  text-align: left;
+}
+
+.saved-signature-use img {
+  display: block;
+  width: 100%;
+  height: 58px;
+  object-fit: contain;
+  background: var(--color-field);
+  mix-blend-mode: multiply;
+}
+
+.saved-signature-use span {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signature-draw-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.signature-pad-wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.signature-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 2;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-field);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.signature-pad-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.signature-draw-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.send-recipient-list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.send-recipient {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.send-recipient span:last-child {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 /* A pick-one pair, e.g. what a new person starts with */
@@ -458,4 +940,56 @@
 
 .btn-primary:disabled:hover {
   background: var(--color-inverse);
+}
+
+/* "Skip for now": a quiet text button under a question, so filling stays the main action. */
+.field-fill-skip {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.field-fill-skip-btn {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.field-fill-skip-btn:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* The fields left blank, each a tap away. */
+.field-skipped-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 132px;
+  margin: var(--space-2) 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.field-skipped-item {
+  max-width: 100%;
+  padding: 3px var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-doc-field-border);
+  border-radius: var(--radius-full);
+  background: var(--color-doc-field);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.field-skipped-item:hover {
+  background: var(--color-accent-soft);
 }
